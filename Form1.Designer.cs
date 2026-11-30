@@ -52,14 +52,11 @@
             lineSensorRightPanel = new Panel();
             lineSensorLeftPanel = new Panel();
             arrowLabel = new Label();
-            lineFollowCorrectionAngleNumericUpDown = new NumericUpDown();
-            label4 = new Label();
             groupBox1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)rotationAngleNumericBox).BeginInit();
             ((System.ComponentModel.ISupportInitialize)moveDistasnceNumericBox).BeginInit();
             groupBox2.SuspendLayout();
             groupBox3.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)lineFollowCorrectionAngleNumericUpDown).BeginInit();
             SuspendLayout();
             // 
             // groupBox1
@@ -242,8 +239,6 @@
             // 
             // groupBox2
             // 
-            groupBox2.Controls.Add(label4);
-            groupBox2.Controls.Add(lineFollowCorrectionAngleNumericUpDown);
             groupBox2.Controls.Add(LineFollowStartStop);
             groupBox2.Controls.Add(groupBox3);
             groupBox2.Location = new Point(692, 242);
@@ -300,23 +295,6 @@
             arrowLabel.TabIndex = 2;
             arrowLabel.Text = "⇧";
             // 
-            // lineFollowCorrectionAngleNumericUpDown
-            // 
-            lineFollowCorrectionAngleNumericUpDown.Location = new Point(338, 154);
-            lineFollowCorrectionAngleNumericUpDown.Name = "lineFollowCorrectionAngleNumericUpDown";
-            lineFollowCorrectionAngleNumericUpDown.Size = new Size(83, 27);
-            lineFollowCorrectionAngleNumericUpDown.TabIndex = 2;
-            lineFollowCorrectionAngleNumericUpDown.Value = new decimal(new int[] { 10, 0, 0, 0 });
-            // 
-            // label4
-            // 
-            label4.AutoSize = true;
-            label4.Location = new Point(210, 157);
-            label4.Name = "label4";
-            label4.Size = new Size(122, 20);
-            label4.TabIndex = 3;
-            label4.Text = "Correction angle:";
-            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
@@ -344,10 +322,8 @@
             ((System.ComponentModel.ISupportInitialize)rotationAngleNumericBox).EndInit();
             ((System.ComponentModel.ISupportInitialize)moveDistasnceNumericBox).EndInit();
             groupBox2.ResumeLayout(false);
-            groupBox2.PerformLayout();
             groupBox3.ResumeLayout(false);
             groupBox3.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)lineFollowCorrectionAngleNumericUpDown).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -378,7 +354,5 @@
         private Panel lineSensorRightPanel;
         private Button LineFollowStartStop;
         private Label arrowLabel;
-        private Label label4;
-        private NumericUpDown lineFollowCorrectionAngleNumericUpDown;
     }
 }
