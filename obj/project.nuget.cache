@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "dgSpecHash": "VVR9F8AR3/I=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\ivang\\Documents\\UNI\\COMS602 Cyber-physical Systems\\RobotPOC1\\RobotPOC1\\RobotPOC1.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\ivang\\.nuget\\packages\\inthehand.net.bluetooth\\4.2.5\\inthehand.net.bluetooth.4.2.5.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\linux.bluetooth\\5.67.1\\linux.bluetooth.5.67.1.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.android-arm.runtime.native.system.io.ports\\11.0.0\\runtime.android-arm.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.android-arm64.runtime.native.system.io.ports\\11.0.0\\runtime.android-arm64.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.android-x64.runtime.native.system.io.ports\\11.0.0\\runtime.android-x64.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.android-x86.runtime.native.system.io.ports\\11.0.0\\runtime.android-x86.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.linux-arm.runtime.native.system.io.ports\\11.0.0\\runtime.linux-arm.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.linux-arm64.runtime.native.system.io.ports\\11.0.0\\runtime.linux-arm64.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.linux-bionic-arm64.runtime.native.system.io.ports\\11.0.0\\runtime.linux-bionic-arm64.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.linux-bionic-x64.runtime.native.system.io.ports\\11.0.0\\runtime.linux-bionic-x64.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.linux-musl-arm.runtime.native.system.io.ports\\11.0.0\\runtime.linux-musl-arm.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.linux-musl-arm64.runtime.native.system.io.ports\\11.0.0\\runtime.linux-musl-arm64.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.linux-musl-x64.runtime.native.system.io.ports\\11.0.0\\runtime.linux-musl-x64.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.linux-x64.runtime.native.system.io.ports\\11.0.0\\runtime.linux-x64.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.maccatalyst-arm64.runtime.native.system.io.ports\\11.0.0\\runtime.maccatalyst-arm64.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.maccatalyst-x64.runtime.native.system.io.ports\\11.0.0\\runtime.maccatalyst-x64.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.native.system.io.ports\\11.0.0\\runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.osx-arm64.runtime.native.system.io.ports\\11.0.0\\runtime.osx-arm64.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\runtime.osx-x64.runtime.native.system.io.ports\\11.0.0\\runtime.osx-x64.runtime.native.system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\system.io.ports\\11.0.0\\system.io.ports.11.0.0.nupkg.sha512",
+    "C:\\Users\\ivang\\.nuget\\packages\\tmds.dbus\\0.95.1\\tmds.dbus.0.95.1.nupkg.sha512"
+  ],
+  "logs": []
+}
