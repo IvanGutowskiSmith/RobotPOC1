@@ -21,28 +21,16 @@ namespace RobotPOC1
             Line1
         }
 
-        // Parameterised line detection, polling, steering & recovery settings
-        private int _lineBlackThreshold = 7;
-        private int _lineHysteresisMargin = 1; // Lower = faster edge reaction; higher = less noise chatter
-
-        // Angle-mode settings (linked to lineFollowCorrectionAngleNumericUpDown)
-        private bool _useAngleCorrections = true;
-        private int _angleCorrectionDeg = 10;
-        private int _angleStepForwardMm = 15;
-        private int _angleMoveWaitMs = 220;
-
-        // Fallback SetMotors settings if _useAngleCorrections is set to false
-        private int _lineFollowForwardSpeed = 15;
-        private int _lineFollowOuterSpeed = 15;
-        private int _lineFollowInnerSpeed = 6;
-
-        private int _lineLostBackwardsMm = 10;
+        // Parameterised line-following settings
+        private int _lineBlackThreshold = 7;       // <= value is black; > value is white
+        private int _lineFollowDriveSpeed = 15;    // Motor speed when driving / resuming on black
+        private int _lineLostBackwardsMm = 10;     // Set to 0 to disable reversing when both read white
         private int _lineReverseSettleDelayMs = 250;
         private int _lineReverseCooldownMs = 600;
 
-        private int _linePollStepDelayMs = 25;
-        private int _linePollCycleDelayMs = 25;
-        private int _irPollEveryCyclesWhenLineFollowing = 8; // Front IR polled less frequently during line follow
+        private int _pollStepDelayMs = 60;
+        private int _pollCycleDelayMs = 120;
+        private int _irPollEveryCyclesWhenLineFollowing = 4;
 
         private BluetoothClient _btClient;
         private Stream _btStream;
@@ -54,7 +42,6 @@ namespace RobotPOC1
 
         private bool _isLineFollowing;
         private bool _isReversingForLine;
-        private bool _isExecutingAngleMove;
         private DateTime _lastReverseUtc = DateTime.MinValue;
 
         private int _currentLeftSpeed;
@@ -62,22 +49,10 @@ namespace RobotPOC1
 
         private int? _lastLine0;
         private int? _lastLine1;
-        private bool? _leftIsBlack;
-        private bool? _rightIsBlack;
 
         public Form1()
         {
             InitializeComponent();
-
-            // Sync UI control with initial _angleCorrectionDeg and keep updated on change
-            lineFollowCorrectionAngleNumericUpDown.Minimum = 1;
-            lineFollowCorrectionAngleNumericUpDown.Maximum = 360;
-            lineFollowCorrectionAngleNumericUpDown.Value = _angleCorrectionDeg;
-            lineFollowCorrectionAngleNumericUpDown.ValueChanged += (s, e) =>
-            {
-                _angleCorrectionDeg = (int)lineFollowCorrectionAngleNumericUpDown.Value;
-            };
-
             SetDisconnectedState("Disconnected");
         }
 
@@ -87,31 +62,18 @@ namespace RobotPOC1
             return 10.0 - (clamped / 2600.0) * 10.0;
         }
 
-        private bool ClassifyBlackWithHysteresis(int rawValue, bool? previousState)
-        {
-            int blackLimit = Math.Max(0, _lineBlackThreshold - _lineHysteresisMargin);
-            int whiteLimit = _lineBlackThreshold + _lineHysteresisMargin;
-
-            if (rawValue <= blackLimit) return true;
-            if (rawValue > whiteLimit) return false;
-
-            return previousState ?? (rawValue <= _lineBlackThreshold);
-        }
-
         private async void bluetoothScanBtn_Click(object sender, EventArgs e)
         {
             bluetoothScanBtn.Enabled = false;
             lblStatus.ForeColor = SystemColors.ControlText;
-            lblStatus.Text = "Loading paired devices...";
+            lblStatus.Text = "Scanning...";
 
             try
             {
                 var devices = await Task.Run(() =>
                 {
                     using var bt = new BluetoothClient();
-                    var found = bt.DiscoverDevices(255).ToList();
-                    var paired = found.Where(d => d.Authenticated).ToList();
-                    return paired.Count > 0 ? paired : found;
+                    return bt.DiscoverDevices().ToList();
                 });
 
                 bluetoothDevicesComboBox.DisplayMember = "DeviceName";
@@ -190,14 +152,11 @@ namespace RobotPOC1
             _isConnected = false;
             _isLineFollowing = false;
             _isReversingForLine = false;
-            _isExecutingAngleMove = false;
             _lastReverseUtc = DateTime.MinValue;
             _currentLeftSpeed = 0;
             _currentRightSpeed = 0;
             _lastLine0 = null;
             _lastLine1 = null;
-            _leftIsBlack = null;
-            _rightIsBlack = null;
             while (_pendingPolls.TryDequeue(out _)) { }
 
             connectBtn.Text = "Connect";
@@ -215,7 +174,6 @@ namespace RobotPOC1
         {
             _isLineFollowing = false;
             _isReversingForLine = false;
-            _isExecutingAngleMove = false;
 
             _readCancel?.Cancel();
             _readCancel?.Dispose();
@@ -241,16 +199,10 @@ namespace RobotPOC1
 
             if (!_isLineFollowing)
             {
-                _angleCorrectionDeg = (int)lineFollowCorrectionAngleNumericUpDown.Value;
                 _isLineFollowing = true;
                 _isReversingForLine = false;
-                _isExecutingAngleMove = false;
                 LineFollowStartStop.Text = "Stop Line Follow";
-
-                if (!_useAngleCorrections)
-                {
-                    await ApplyMotorSpeedsAsync(_lineFollowForwardSpeed, _lineFollowForwardSpeed, forceSend: true);
-                }
+                await ApplyMotorSpeedsAsync(_lineFollowDriveSpeed, _lineFollowDriveSpeed, forceSend: true);
             }
             else
             {
@@ -262,7 +214,6 @@ namespace RobotPOC1
         {
             _isLineFollowing = false;
             _isReversingForLine = false;
-            _isExecutingAngleMove = false;
             LineFollowStartStop.Text = "Start Line Follow";
             await ApplyMotorSpeedsAsync(0, 0, forceSend: true);
         }
@@ -279,14 +230,16 @@ namespace RobotPOC1
 
         private async Task EvaluateLineFollowerAsync()
         {
-            if (!_isLineFollowing || !_isConnected || _isReversingForLine || _isExecutingAngleMove)
+            if (!_isLineFollowing || !_isConnected || _isReversingForLine)
                 return;
 
-            bool leftWhite = _leftIsBlack.HasValue && !_leftIsBlack.Value;
-            bool rightWhite = _rightIsBlack.HasValue && !_rightIsBlack.Value;
+            if (!_lastLine0.HasValue || !_lastLine1.HasValue)
+                return;
 
-            // Both sensors white -> back up a short distance, then resume
-            if (leftWhite && rightWhite)
+            bool leftWhite = _lastLine0.Value > _lineBlackThreshold;
+            bool rightWhite = _lastLine1.Value > _lineBlackThreshold;
+
+            if (leftWhite && rightWhite && _lineLostBackwardsMm > 0)
             {
                 var now = DateTime.UtcNow;
                 if ((now - _lastReverseUtc).TotalMilliseconds < _lineReverseCooldownMs)
@@ -311,48 +264,13 @@ namespace RobotPOC1
                 return;
             }
 
-            if (_useAngleCorrections)
-            {
-                _isExecutingAngleMove = true;
-                int angle = _angleCorrectionDeg;
-                try
-                {
-                    if (leftWhite && !rightWhite)
-                    {
-                        // Left sensor on white -> turn right back onto the line
-                        await SendLineAsync($"Right {angle}");
-                        await Task.Delay(_angleMoveWaitMs);
-                    }
-                    else if (rightWhite && !leftWhite)
-                    {
-                        // Right sensor on white -> turn left back onto the line
-                        await SendLineAsync($"Left {angle}");
-                        await Task.Delay(_angleMoveWaitMs);
-                    }
-                    else
-                    {
-                        // Both sensors on black -> step forward a short distance
-                        await SendLineAsync($"Forwards {_angleStepForwardMm}");
-                        await Task.Delay(_angleMoveWaitMs);
-                    }
-                }
-                finally
-                {
-                    _isExecutingAngleMove = false;
-                }
+            // Left sensor white -> stop right wheel (0), otherwise drive at _lineFollowDriveSpeed
+            int rightSpeed = leftWhite ? 0 : _lineFollowDriveSpeed;
 
-                return;
-            }
+            // Right sensor white -> stop left wheel (0), otherwise drive at _lineFollowDriveSpeed
+            int leftSpeed = rightWhite ? 0 : _lineFollowDriveSpeed;
 
-            int desiredLeft = rightWhite ? _lineFollowInnerSpeed : _lineFollowForwardSpeed;
-            int desiredRight = leftWhite ? _lineFollowInnerSpeed : _lineFollowForwardSpeed;
-
-            if (leftWhite && !rightWhite)
-                desiredLeft = _lineFollowOuterSpeed;
-            else if (rightWhite && !leftWhite)
-                desiredRight = _lineFollowOuterSpeed;
-
-            await ApplyMotorSpeedsAsync(desiredLeft, desiredRight);
+            await ApplyMotorSpeedsAsync(leftSpeed, rightSpeed);
         }
 
         private async void sendBtn_Click(object sender, EventArgs e)
@@ -401,14 +319,14 @@ namespace RobotPOC1
                     if (shouldPollIr)
                     {
                         await PollSensorAsync(SensorPollType.Ir2, "ReadIR 2");
-                        await Task.Delay(_linePollStepDelayMs, token);
+                        await Task.Delay(_pollStepDelayMs, token);
                     }
 
                     await PollSensorAsync(SensorPollType.Line0, "ReadLine 0");
-                    await Task.Delay(_linePollStepDelayMs, token);
+                    await Task.Delay(_pollStepDelayMs, token);
 
                     await PollSensorAsync(SensorPollType.Line1, "ReadLine 1");
-                    await Task.Delay(_linePollCycleDelayMs, token);
+                    await Task.Delay(_pollCycleDelayMs, token);
                 }
             }
             catch (OperationCanceledException) { }
@@ -416,14 +334,14 @@ namespace RobotPOC1
 
         private void UpdateLinePanels()
         {
-            if (_lastLine0.HasValue && _leftIsBlack.HasValue)
+            if (_lastLine0.HasValue)
             {
-                lineSensorLeftPanel.BackColor = _leftIsBlack.Value ? Color.Black : Color.White;
+                lineSensorLeftPanel.BackColor = _lastLine0.Value <= _lineBlackThreshold ? Color.Black : Color.White;
             }
 
-            if (_lastLine1.HasValue && _rightIsBlack.HasValue)
+            if (_lastLine1.HasValue)
             {
-                lineSensorRightPanel.BackColor = _rightIsBlack.Value ? Color.Black : Color.White;
+                lineSensorRightPanel.BackColor = _lastLine1.Value <= _lineBlackThreshold ? Color.Black : Color.White;
             }
         }
 
@@ -456,14 +374,12 @@ namespace RobotPOC1
 
                                 case SensorPollType.Line0:
                                     _lastLine0 = val;
-                                    _leftIsBlack = ClassifyBlackWithHysteresis(val, _leftIsBlack);
                                     BeginInvoke((Delegate)(() => UpdateLinePanels()));
                                     await EvaluateLineFollowerAsync();
                                     break;
 
                                 case SensorPollType.Line1:
                                     _lastLine1 = val;
-                                    _rightIsBlack = ClassifyBlackWithHysteresis(val, _rightIsBlack);
                                     BeginInvoke((Delegate)(() => UpdateLinePanels()));
                                     await EvaluateLineFollowerAsync();
                                     break;
