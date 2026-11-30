@@ -21,13 +21,13 @@ namespace RobotPOC1
             Line1
         }
 
-        // Parameterised line-following settings
-        private int _lineBlackThreshold = 7;       // <= value is black; > value is white
-        private int _lineFollowDriveSpeed = 15;    // Motor speed when driving / resuming on black
-        private int _lineLostBackwardsMm = 10;     // Set to 0 to disable reversing when both read white
-        private int _lineReverseSettleDelayMs = 250;
-        private int _lineReverseCooldownMs = 600;
+        // Line-following settings (synced with blackWhiteThresholdNumberic)
+        private int _lineBlackThreshold = 7;          // <= value is black; > value is white
+        private int _lineFollowDriveSpeed = 15;       // Forward speed when both sensors see black
+        private int _lineOtherWheelReverseSpeed = 12; // Slight reverse speed for the other motor when one side sees white
+        private int _stopBeforeReverseDelayMs = 60;   // Brief pause after SetMotors 0 0 before slight reverse
 
+        // Sensor polling timings
         private int _pollStepDelayMs = 60;
         private int _pollCycleDelayMs = 120;
         private int _irPollEveryCyclesWhenLineFollowing = 4;
@@ -37,13 +37,11 @@ namespace RobotPOC1
         private StreamWriter _writer;
         private CancellationTokenSource _readCancel;
         private readonly SemaphoreSlim _writeLock = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim _followerLock = new SemaphoreSlim(1, 1);
         private readonly ConcurrentQueue<SensorPollType> _pendingPolls = new ConcurrentQueue<SensorPollType>();
         private bool _isConnected;
 
         private bool _isLineFollowing;
-        private bool _isReversingForLine;
-        private DateTime _lastReverseUtc = DateTime.MinValue;
-
         private int _currentLeftSpeed;
         private int _currentRightSpeed;
 
@@ -53,6 +51,16 @@ namespace RobotPOC1
         public Form1()
         {
             InitializeComponent();
+
+            blackWhiteThresholdNumberic.Minimum = 0;
+            blackWhiteThresholdNumberic.Maximum = 4095;
+            blackWhiteThresholdNumberic.Value = _lineBlackThreshold;
+            blackWhiteThresholdNumberic.ValueChanged += (s, e) =>
+            {
+                _lineBlackThreshold = (int)blackWhiteThresholdNumberic.Value;
+                BeginInvoke((Delegate)(() => UpdateLinePanels()));
+            };
+
             SetDisconnectedState("Disconnected");
         }
 
@@ -66,14 +74,16 @@ namespace RobotPOC1
         {
             bluetoothScanBtn.Enabled = false;
             lblStatus.ForeColor = SystemColors.ControlText;
-            lblStatus.Text = "Scanning...    may take 30 seconds";
+            lblStatus.Text = "Scanning...";
 
             try
             {
                 var devices = await Task.Run(() =>
                 {
                     using var bt = new BluetoothClient();
-                    return bt.DiscoverDevices().ToList();
+                    var found = bt.DiscoverDevices(255).ToList();
+                    var paired = found.Where(d => d.Authenticated).ToList();
+                    return paired.Count > 0 ? paired : found;
                 });
 
                 bluetoothDevicesComboBox.DisplayMember = "DeviceName";
@@ -151,8 +161,6 @@ namespace RobotPOC1
         {
             _isConnected = false;
             _isLineFollowing = false;
-            _isReversingForLine = false;
-            _lastReverseUtc = DateTime.MinValue;
             _currentLeftSpeed = 0;
             _currentRightSpeed = 0;
             _lastLine0 = null;
@@ -165,6 +173,8 @@ namespace RobotPOC1
             lblStatus.ForeColor = SystemColors.ControlText;
             lblStatus.Text = statusText;
             lblIr2Value.Text = "IR2: -- cm";
+            leftLineSensorValueLabel.Text = "--";
+            rightLineSensorValueLabel.Text = "--";
 
             lineSensorLeftPanel.BackColor = SystemColors.Control;
             lineSensorRightPanel.BackColor = SystemColors.Control;
@@ -173,7 +183,6 @@ namespace RobotPOC1
         private void Disconnect()
         {
             _isLineFollowing = false;
-            _isReversingForLine = false;
 
             _readCancel?.Cancel();
             _readCancel?.Dispose();
@@ -199,8 +208,8 @@ namespace RobotPOC1
 
             if (!_isLineFollowing)
             {
+                _lineBlackThreshold = (int)blackWhiteThresholdNumberic.Value;
                 _isLineFollowing = true;
-                _isReversingForLine = false;
                 LineFollowStartStop.Text = "Stop Line Follow";
                 await ApplyMotorSpeedsAsync(_lineFollowDriveSpeed, _lineFollowDriveSpeed, forceSend: true);
             }
@@ -213,7 +222,6 @@ namespace RobotPOC1
         private async Task StopLineFollowingAsync()
         {
             _isLineFollowing = false;
-            _isReversingForLine = false;
             LineFollowStartStop.Text = "Start Line Follow";
             await ApplyMotorSpeedsAsync(0, 0, forceSend: true);
         }
@@ -228,49 +236,76 @@ namespace RobotPOC1
             await SendLineAsync($"SetMotors {leftSpeed} {rightSpeed}");
         }
 
+        private void TriggerLineFollowerEvaluation()
+        {
+            if (!_isLineFollowing || !_isConnected)
+                return;
+
+            _ = Task.Run(EvaluateLineFollowerAsync);
+        }
+
         private async Task EvaluateLineFollowerAsync()
         {
-            if (!_isLineFollowing || !_isConnected || _isReversingForLine)
+            if (!_isLineFollowing || !_isConnected)
                 return;
 
-            if (!_lastLine0.HasValue || !_lastLine1.HasValue)
+            if (!await _followerLock.WaitAsync(0))
                 return;
 
-            bool leftWhite = _lastLine0.Value > _lineBlackThreshold;
-            bool rightWhite = _lastLine1.Value > _lineBlackThreshold;
-
-            if (leftWhite && rightWhite && _lineLostBackwardsMm > 0)
+            try
             {
-                var now = DateTime.UtcNow;
-                if ((now - _lastReverseUtc).TotalMilliseconds < _lineReverseCooldownMs)
+                if (!_isLineFollowing || !_isConnected || !_lastLine0.HasValue || !_lastLine1.HasValue)
                     return;
 
-                _isReversingForLine = true;
-                _lastReverseUtc = now;
+                bool leftWhite = _lastLine0.Value > _lineBlackThreshold;
+                bool rightWhite = _lastLine1.Value > _lineBlackThreshold;
 
-                try
+                int targetLeft;
+                int targetRight;
+
+                if (!leftWhite && !rightWhite)
                 {
-                    await SendLineAsync($"Backwards {_lineLostBackwardsMm}");
-                    await Task.Delay(_lineReverseSettleDelayMs);
-
-                    _currentLeftSpeed = int.MinValue;
-                    _currentRightSpeed = int.MinValue;
+                    targetLeft = _lineFollowDriveSpeed;
+                    targetRight = _lineFollowDriveSpeed;
                 }
-                finally
+                else if (leftWhite && !rightWhite)
                 {
-                    _isReversingForLine = false;
+                    // Left side sees white -> stop both motors first, then reverse the other (right) motor slightly
+                    targetLeft = 0;
+                    targetRight = -Math.Abs(_lineOtherWheelReverseSpeed);
+                }
+                else if (rightWhite && !leftWhite)
+                {
+                    // Right side sees white -> stop both motors first, then reverse the other (left) motor slightly
+                    targetLeft = -Math.Abs(_lineOtherWheelReverseSpeed);
+                    targetRight = 0;
+                }
+                else
+                {
+                    // Both white -> stop both motors
+                    targetLeft = 0;
+                    targetRight = 0;
                 }
 
-                return;
+                if (targetLeft == _currentLeftSpeed && targetRight == _currentRightSpeed)
+                    return;
+
+                bool transitioningToReverse =
+                    (targetLeft < 0 || targetRight < 0) &&
+                    (_currentLeftSpeed != 0 || _currentRightSpeed != 0);
+
+                if (transitioningToReverse && _stopBeforeReverseDelayMs > 0)
+                {
+                    await ApplyMotorSpeedsAsync(0, 0, forceSend: true);
+                    await Task.Delay(_stopBeforeReverseDelayMs);
+                }
+
+                await ApplyMotorSpeedsAsync(targetLeft, targetRight, forceSend: true);
             }
-
-            // Left sensor white -> stop right wheel (0), otherwise drive at _lineFollowDriveSpeed
-            int rightSpeed = leftWhite ? 0 : _lineFollowDriveSpeed;
-
-            // Right sensor white -> stop left wheel (0), otherwise drive at _lineFollowDriveSpeed
-            int leftSpeed = rightWhite ? 0 : _lineFollowDriveSpeed;
-
-            await ApplyMotorSpeedsAsync(leftSpeed, rightSpeed);
+            finally
+            {
+                _followerLock.Release();
+            }
         }
 
         private async void sendBtn_Click(object sender, EventArgs e)
@@ -336,11 +371,13 @@ namespace RobotPOC1
         {
             if (_lastLine0.HasValue)
             {
+                leftLineSensorValueLabel.Text = _lastLine0.Value.ToString();
                 lineSensorLeftPanel.BackColor = _lastLine0.Value <= _lineBlackThreshold ? Color.Black : Color.White;
             }
 
             if (_lastLine1.HasValue)
             {
+                rightLineSensorValueLabel.Text = _lastLine1.Value.ToString();
                 lineSensorRightPanel.BackColor = _lastLine1.Value <= _lineBlackThreshold ? Color.Black : Color.White;
             }
         }
@@ -375,13 +412,13 @@ namespace RobotPOC1
                                 case SensorPollType.Line0:
                                     _lastLine0 = val;
                                     BeginInvoke((Delegate)(() => UpdateLinePanels()));
-                                    await EvaluateLineFollowerAsync();
+                                    TriggerLineFollowerEvaluation();
                                     break;
 
                                 case SensorPollType.Line1:
                                     _lastLine1 = val;
                                     BeginInvoke((Delegate)(() => UpdateLinePanels()));
-                                    await EvaluateLineFollowerAsync();
+                                    TriggerLineFollowerEvaluation();
                                     break;
                             }
                             continue;

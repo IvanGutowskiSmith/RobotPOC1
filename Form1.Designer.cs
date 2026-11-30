@@ -52,11 +52,16 @@
             lineSensorRightPanel = new Panel();
             lineSensorLeftPanel = new Panel();
             arrowLabel = new Label();
+            label4 = new Label();
+            blackWhiteThresholdNumberic = new NumericUpDown();
+            leftLineSensorValueLabel = new Label();
+            rightLineSensorValueLabel = new Label();
             groupBox1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)rotationAngleNumericBox).BeginInit();
             ((System.ComponentModel.ISupportInitialize)moveDistasnceNumericBox).BeginInit();
             groupBox2.SuspendLayout();
             groupBox3.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)blackWhiteThresholdNumberic).BeginInit();
             SuspendLayout();
             // 
             // groupBox1
@@ -164,7 +169,6 @@
             leftBtn.TabIndex = 6;
             leftBtn.Text = "↶";
             leftBtn.UseVisualStyleBackColor = true;
-            leftBtn.Click += leftBtn_Click;
             // 
             // forwardBtn
             // 
@@ -239,6 +243,8 @@
             // 
             // groupBox2
             // 
+            groupBox2.Controls.Add(blackWhiteThresholdNumberic);
+            groupBox2.Controls.Add(label4);
             groupBox2.Controls.Add(LineFollowStartStop);
             groupBox2.Controls.Add(groupBox3);
             groupBox2.Location = new Point(692, 242);
@@ -260,6 +266,8 @@
             // 
             // groupBox3
             // 
+            groupBox3.Controls.Add(rightLineSensorValueLabel);
+            groupBox3.Controls.Add(leftLineSensorValueLabel);
             groupBox3.Controls.Add(lineSensorRightPanel);
             groupBox3.Controls.Add(lineSensorLeftPanel);
             groupBox3.Controls.Add(arrowLabel);
@@ -295,6 +303,40 @@
             arrowLabel.TabIndex = 2;
             arrowLabel.Text = "⇧";
             // 
+            // label4
+            // 
+            label4.AutoSize = true;
+            label4.Location = new Point(210, 131);
+            label4.Name = "label4";
+            label4.Size = new Size(155, 20);
+            label4.TabIndex = 2;
+            label4.Text = "Black/white Threshold";
+            // 
+            // blackWhiteThresholdNumberic
+            // 
+            blackWhiteThresholdNumberic.Location = new Point(215, 154);
+            blackWhiteThresholdNumberic.Name = "blackWhiteThresholdNumberic";
+            blackWhiteThresholdNumberic.Size = new Size(150, 27);
+            blackWhiteThresholdNumberic.TabIndex = 3;
+            // 
+            // leftLineSensorValueLabel
+            // 
+            leftLineSensorValueLabel.AutoSize = true;
+            leftLineSensorValueLabel.Location = new Point(26, 34);
+            leftLineSensorValueLabel.Name = "leftLineSensorValueLabel";
+            leftLineSensorValueLabel.Size = new Size(16, 20);
+            leftLineSensorValueLabel.TabIndex = 3;
+            leftLineSensorValueLabel.Text = "?";
+            // 
+            // rightLineSensorValueLabel
+            // 
+            rightLineSensorValueLabel.AutoSize = true;
+            rightLineSensorValueLabel.Location = new Point(107, 34);
+            rightLineSensorValueLabel.Name = "rightLineSensorValueLabel";
+            rightLineSensorValueLabel.Size = new Size(16, 20);
+            rightLineSensorValueLabel.TabIndex = 4;
+            rightLineSensorValueLabel.Text = "?";
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
@@ -322,8 +364,10 @@
             ((System.ComponentModel.ISupportInitialize)rotationAngleNumericBox).EndInit();
             ((System.ComponentModel.ISupportInitialize)moveDistasnceNumericBox).EndInit();
             groupBox2.ResumeLayout(false);
+            groupBox2.PerformLayout();
             groupBox3.ResumeLayout(false);
             groupBox3.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)blackWhiteThresholdNumberic).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -354,5 +398,9 @@
         private Panel lineSensorRightPanel;
         private Button LineFollowStartStop;
         private Label arrowLabel;
+        private NumericUpDown blackWhiteThresholdNumberic;
+        private Label label4;
+        private Label rightLineSensorValueLabel;
+        private Label leftLineSensorValueLabel;
     }
 }

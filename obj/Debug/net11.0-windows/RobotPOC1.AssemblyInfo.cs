@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RobotPOC1")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+16a4cc30170957a7c18e47891ef0a558fbbcfae5")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2873a7fe77e2eabb54455dd6c1cd123fd7bbfec3")]
 [assembly: System.Reflection.AssemblyProductAttribute("RobotPOC1")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RobotPOC1")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

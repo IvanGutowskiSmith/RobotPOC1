@@ -3,10 +3,6 @@
   "WorkspaceRootPath": "C:\\Users\\ivang\\Documents\\UNI\\COMS602 Cyber-physical Systems\\RobotPOC1\\RobotPOC1\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{72C27D62-8629-8E9A-7562-2C76F6FA02DE}|RobotPOC1.csproj|C:\\Users\\ivang\\Documents\\UNI\\COMS602 Cyber-physical Systems\\RobotPOC1\\RobotPOC1\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
-      "RelativeMoniker": "D:0:0:{72C27D62-8629-8E9A-7562-2C76F6FA02DE}|RobotPOC1.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{72C27D62-8629-8E9A-7562-2C76F6FA02DE}|RobotPOC1.csproj|c:\\users\\ivang\\documents\\uni\\coms602 cyber-physical systems\\robotpoc1\\robotpoc1\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{72C27D62-8629-8E9A-7562-2C76F6FA02DE}|RobotPOC1.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
@@ -18,33 +14,20 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 0,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 0,
               "Title": "Form1.cs",
               "DocumentMoniker": "C:\\Users\\ivang\\Documents\\UNI\\COMS602 Cyber-physical Systems\\RobotPOC1\\RobotPOC1\\Form1.cs",
               "RelativeDocumentMoniker": "Form1.cs",
               "ToolTip": "C:\\Users\\ivang\\Documents\\UNI\\COMS602 Cyber-physical Systems\\RobotPOC1\\RobotPOC1\\Form1.cs",
               "RelativeToolTip": "Form1.cs",
-              "ViewState": "AgIAADEAAAAAAAAAAIA8wD4AAAAJAAAAAAAAAA==",
+              "ViewState": "AgIAALIBAAAAAAAAAAAiwNYBAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-28T23:39:17.791Z",
               "EditorCaption": "",
-              "OwnerCaption": "%2"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "Form1.cs [Design]",
-              "DocumentMoniker": "C:\\Users\\ivang\\Documents\\UNI\\COMS602 Cyber-physical Systems\\RobotPOC1\\RobotPOC1\\Form1.cs",
-              "RelativeDocumentMoniker": "Form1.cs",
-              "ToolTip": "C:\\Users\\ivang\\Documents\\UNI\\COMS602 Cyber-physical Systems\\RobotPOC1\\RobotPOC1\\Form1.cs [Design]",
-              "RelativeToolTip": "Form1.cs [Design]",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-28T15:13:04.236Z",
-              "EditorCaption": " [Design]",
               "OwnerCaption": "%2"
             }
           ]
