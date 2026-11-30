@@ -66,7 +66,7 @@ namespace RobotPOC1
         {
             bluetoothScanBtn.Enabled = false;
             lblStatus.ForeColor = SystemColors.ControlText;
-            lblStatus.Text = "Scanning...";
+            lblStatus.Text = "Scanning...    may take 30 seconds";
 
             try
             {
